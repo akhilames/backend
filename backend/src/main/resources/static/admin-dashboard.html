@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AquaTrack - Smart Water & Billing System</title>
+    <title>AquaTrack - Smart Water & Super Admin Portal</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,7 +11,7 @@
     <style>
         :root {
             --bg-color: #050a18;
-            --card-bg: rgba(14, 29, 58, 0.72);
+            --card-bg: rgba(14, 29, 58, 0.75);
             --neon-blue: #00f3ff;
             --neon-green: #00ff88;
             --neon-red: #ff3366;
@@ -19,6 +19,15 @@
             --text-main: #e6f1ff;
             --text-muted: #8fa3bf;
             --border: rgba(0, 243, 255, 0.24);
+        }
+
+        body.super-admin-mode {
+            --bg-color: #040d12;
+            --card-bg: rgba(9, 34, 38, 0.78);
+            --border: rgba(0, 255, 136, 0.34);
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(0, 255, 136, 0.12), transparent 45%),
+                radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.1), transparent 45%);
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
@@ -30,12 +39,13 @@
             color: var(--text-main);
             display: flex;
             min-height: 100vh;
+            transition: background 0.3s ease;
         }
 
         /* Sidebar */
         .sidebar {
             width: 265px;
-            background: rgba(7, 15, 34, 0.92);
+            background: rgba(7, 15, 34, 0.94);
             backdrop-filter: blur(14px);
             border-right: 1px solid var(--border);
             display: flex;
@@ -55,7 +65,10 @@
             align-items: center;
             gap: 10px;
             border-bottom: 1px solid var(--border);
-            text-shadow: 0 0 12px rgba(0, 243, 255, 0.4);
+        }
+
+        body.super-admin-mode .logo {
+            color: var(--neon-green);
         }
 
         .nav-menu {
@@ -95,15 +108,20 @@
             box-shadow: inset 3px 0 0 var(--neon-blue);
         }
 
-        .nav-item.admin-btn {
+        body.super-admin-mode .nav-item.active {
+            background: rgba(0, 255, 136, 0.14);
             color: var(--neon-green);
-            border-color: rgba(0, 255, 136, 0.25);
-            background: rgba(0, 255, 136, 0.06);
+            border-color: rgba(0, 255, 136, 0.35);
+            box-shadow: inset 3px 0 0 var(--neon-green);
         }
 
-        .nav-item.danger-btn {
-            color: var(--neon-red);
+        .nav-item.admin-btn {
+            color: var(--neon-green);
+            border-color: rgba(0, 255, 136, 0.28);
+            background: rgba(0, 255, 136, 0.08);
         }
+
+        .nav-item.danger-btn { color: var(--neon-red); }
 
         /* Main */
         .main-content {
@@ -125,12 +143,7 @@
         .header h1 { font-size: 23px; font-weight: 700; color: #fff; }
         .header p { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
 
-        .session-bar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
+        .session-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
         .role-chip {
             padding: 8px 14px;
@@ -143,8 +156,8 @@
         }
 
         .role-chip.super {
-            border-color: rgba(0, 255, 136, 0.5);
-            background: rgba(0, 255, 136, 0.12);
+            border-color: rgba(0, 255, 136, 0.65);
+            background: rgba(0, 255, 136, 0.16);
             color: var(--neon-green);
         }
 
@@ -170,7 +183,18 @@
             cursor: pointer;
         }
 
-        .tab-panel { display: none; animation: fadeIn 0.28s ease; }
+        .btn-warn {
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--neon-orange);
+            background: rgba(245, 158, 11, 0.14);
+            color: #fcd34d;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .tab-panel { display: none; animation: fadeIn 0.25s ease; }
         .tab-panel.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -186,6 +210,17 @@
 
         .grid-3 { display: grid; grid-template-columns: 1.15fr 0.95fr 1.5fr; gap: 18px; margin-bottom: 20px; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+
+        .kpi-box {
+            background: rgba(4, 20, 24, 0.72);
+            border: 1px solid rgba(0, 255, 136, 0.28);
+            border-radius: 16px;
+            padding: 16px 18px;
+        }
+
+        .kpi-label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+        .kpi-val { font-size: 26px; font-weight: 800; color: var(--neon-green); margin-top: 6px; }
 
         .status-stack { display: flex; flex-direction: column; gap: 14px; justify-content: center; }
         .status-pill {
@@ -201,11 +236,11 @@
         .status-pill.green { background: rgba(0, 255, 136, 0.1); color: var(--neon-green); border: 1px solid rgba(0, 255, 136, 0.5); }
         .status-pill.cyan { background: rgba(0, 243, 255, 0.1); color: var(--neon-blue); border: 1px solid rgba(0, 243, 255, 0.5); }
 
-        .alert-list { display: flex; flex-direction: column; gap: 10px; max-height: 210px; overflow-y: auto; }
+        .alert-list { display: flex; flex-direction: column; gap: 10px; max-height: 220px; overflow-y: auto; }
         .alert-row {
             border-left: 4px solid var(--neon-red);
             background: rgba(255, 51, 102, 0.1);
-            padding: 10px 12px;
+            padding: 11px 13px;
             border-radius: 10px;
             display: flex;
             justify-content: space-between;
@@ -219,7 +254,7 @@
             background: var(--neon-green);
             color: #041019;
             border: none;
-            padding: 6px 11px;
+            padding: 7px 12px;
             border-radius: 8px;
             font-size: 11.5px;
             font-weight: 700;
@@ -245,7 +280,7 @@
         .badge.paid { background: rgba(0, 255, 136, 0.15); color: var(--neon-green); }
         .badge.unpaid { background: rgba(255, 51, 102, 0.15); color: var(--neon-red); }
 
-        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-top: 12px; }
         input, select {
             width: 100%;
             padding: 10px 12px;
@@ -337,7 +372,6 @@
         .mini-bnav div { cursor: pointer; }
         .mini-bnav div.active { color: var(--neon-blue); }
 
-        /* Modal */
         .modal-backdrop {
             display: none;
             position: fixed;
@@ -361,7 +395,7 @@
         .chart-box { height: 210px; }
 
         @media (max-width: 1050px) {
-            .grid-3, .grid-2 { grid-template-columns: 1fr; }
+            .grid-3, .grid-2, .kpi-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 768px) {
             .sidebar { width: 70px; }
@@ -376,16 +410,16 @@
     <div class="logo"><i class="fa-solid fa-droplet"></i> <span>AquaTrack</span></div>
     <div class="nav-menu">
         <div class="nav-section-label">View</div>
-        <div class="nav-item active" onclick="openTab('overview', this)"><i class="fa-solid fa-chart-pie"></i> <span>Overview</span></div>
-        <div class="nav-item" onclick="openTab('history', this)"><i class="fa-solid fa-clock-rotate-left"></i> <span>History</span></div>
-        <div class="nav-item" onclick="openTab('bills', this)"><i class="fa-solid fa-file-invoice"></i> <span>Bills</span></div>
-        <div class="nav-item" onclick="openTab('properties', this)"><i class="fa-solid fa-building"></i> <span>Properties</span></div>
-        <div class="nav-item" onclick="openTab('residents', this)"><i class="fa-solid fa-users"></i> <span>Residents</span></div>
-        <div class="nav-item" onclick="openTab('payments', this)"><i class="fa-solid fa-money-bill-wave"></i> <span>Payments</span></div>
+        <div class="nav-item active" id="nav-overview" onclick="openTab('overview', this)"><i class="fa-solid fa-chart-pie"></i> <span>Overview</span></div>
+        <div class="nav-item" id="nav-history" onclick="openTab('history', this)"><i class="fa-solid fa-clock-rotate-left"></i> <span>History</span></div>
+        <div class="nav-item" id="nav-bills" onclick="openTab('bills', this)"><i class="fa-solid fa-file-invoice"></i> <span>Bills</span></div>
+        <div class="nav-item" id="nav-properties" onclick="openTab('properties', this)"><i class="fa-solid fa-building"></i> <span>Properties</span></div>
+        <div class="nav-item" id="nav-residents" onclick="openTab('residents', this)"><i class="fa-solid fa-users"></i> <span>Residents</span></div>
+        <div class="nav-item" id="nav-payments" onclick="openTab('payments', this)"><i class="fa-solid fa-money-bill-wave"></i> <span>Payments</span></div>
 
         <div class="nav-section-label">Access & Auth</div>
         <div class="nav-item" onclick="openModal('residentLoginModal')"><i class="fa-solid fa-envelope"></i> <span>Resident Email Login</span></div>
-        <div class="nav-item admin-btn" onclick="openModal('superAdminModal')"><i class="fa-solid fa-user-shield"></i> <span>Super Admin Login</span></div>
+        <div class="nav-item admin-btn" id="nav-superadmin" onclick="handleSuperAdminNav()"><i class="fa-solid fa-user-shield"></i> <span>Super Admin Console</span></div>
         <div class="nav-item danger-btn" onclick="logoutRole()"><i class="fa-solid fa-right-from-bracket"></i> <span>Logout Role</span></div>
     </div>
 </aside>
@@ -394,16 +428,16 @@
     <div class="header">
         <div>
             <h1 id="pageTitle">Overview</h1>
-            <p id="pageSubtitle">View-only by default • Email login for Payments • Super Admin login for Bills, Residents & Properties</p>
+            <p id="pageSubtitle">View-only by default • Email login for Payments • Super Admin login opens full Control Console</p>
         </div>
         <div class="session-bar">
             <span class="role-chip" id="roleChip">Mode: View Only (Guest)</span>
             <button class="btn-mini" onclick="openModal('residentLoginModal')">Resident Login</button>
-            <button class="btn-primary" onclick="openModal('superAdminModal')">Super Admin</button>
+            <button class="btn-primary" id="topActionBtn" onclick="openModal('superAdminModal')">Super Admin Login</button>
         </div>
     </div>
 
-    <!-- 1. OVERVIEW -->
+    <!-- 1. NORMAL OVERVIEW -->
     <div id="tab-overview" class="tab-panel active">
         <div class="grid-3">
             <div class="glass-card" style="text-align:center;">
@@ -419,8 +453,8 @@
             </div>
 
             <div class="glass-card">
-                <h3 style="font-size:15px;margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--neon-red);"></i> Discrepancy Alerts</h3>
-                <div class="alert-list" id="alertBoxList"></div>
+                <h3 style="font-size:15px;margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--neon-red);"></i> Discrepancy Summary</h3>
+                <div id="overviewAlertSummary" style="font-size:13px;color:var(--text-muted);line-height:1.6;"></div>
             </div>
         </div>
 
@@ -440,11 +474,79 @@
         </div>
     </div>
 
-    <!-- 2. HISTORY -->
+    <!-- 2. DEDICATED SUPER ADMIN COMMAND CENTER (Opens automatically on Super Admin Login) -->
+    <div id="tab-superadmin" class="tab-panel">
+        <div class="kpi-grid">
+            <div class="kpi-box">
+                <div class="kpi-label">Pending Discrepancies</div>
+                <div class="kpi-val" id="saPendingAlerts">0</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-label">Total Billed Amount</div>
+                <div class="kpi-val" id="saTotalBilled">₹0</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-label">Properties / Residents</div>
+                <div class="kpi-val" id="saCounts">0 / 0</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="glass-card">
+                <h3 style="font-size:16px;margin-bottom:10px;"><i class="fa-solid fa-gavel" style="color:var(--neon-green);"></i> Discrepancy Resolution Center</h3>
+                <div class="alert-list" id="saAlertList"></div>
+            </div>
+
+            <div class="glass-card">
+                <h3 style="font-size:16px;margin-bottom:6px;"><i class="fa-solid fa-file-circle-plus" style="color:var(--neon-blue);"></i> Generate Water Bill / Purchase Bill</h3>
+                <div class="form-grid">
+                    <select id="billHouse"></select>
+                    <select id="billCategory">
+                        <option value="Water Bill">Water Bill</option>
+                        <option value="Purchase Bill (Meter/Valve)">Purchase Bill (Meter/Valve)</option>
+                    </select>
+                    <input type="number" id="billUnits" placeholder="Usage (kL) or Qty" value="15">
+                    <input type="number" id="billAmount" placeholder="Amount (₹)" value="900">
+                </div>
+                <button class="btn-primary" style="margin-top:12px;" onclick="generateBill()">Generate Bill</button>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="glass-card">
+                <h3 style="font-size:15px;margin-bottom:6px;"><i class="fa-solid fa-user-plus" style="color:var(--neon-green);"></i> Add Resident</h3>
+                <div class="form-grid">
+                    <input type="text" id="resName" placeholder="Resident Name">
+                    <input type="email" id="resEmail" placeholder="Resident Email">
+                    <input type="text" id="resHouse" placeholder="House # (e.g. #104)">
+                </div>
+                <button class="btn-primary" style="margin-top:12px;" onclick="addResident()">Add Resident</button>
+            </div>
+
+            <div class="glass-card">
+                <h3 style="font-size:15px;margin-bottom:6px;"><i class="fa-solid fa-building-circle-arrow-right" style="color:var(--neon-blue);"></i> Add Property</h3>
+                <div class="form-grid">
+                    <input type="text" id="propCode" placeholder="House/Unit # (e.g. #104)">
+                    <input type="text" id="propBlock" placeholder="Block / Tower">
+                    <input type="text" id="propMeter" placeholder="Meter ID">
+                </div>
+                <button class="btn-primary" style="margin-top:12px;" onclick="addProperty()">Add Property</button>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 style="font-size:15px;margin-bottom:8px;">Super Admin Audit & History</h3>
+            <table>
+                <thead><tr><th>Time</th><th>House</th><th>Action</th><th>Details</th><th>Amount</th></tr></thead>
+                <tbody id="saHistoryBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. HISTORY -->
     <div id="tab-history" class="tab-panel">
         <div class="glass-card">
-            <h3 style="font-size:16px;margin-bottom:6px;"><i class="fa-solid fa-clock-rotate-left" style="color:var(--neon-blue);"></i> Complete Activity & Payment History</h3>
-            <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">All bills generated, resident payments, flags, and super admin resolutions.</p>
+            <h3 style="font-size:16px;margin-bottom:10px;"><i class="fa-solid fa-clock-rotate-left" style="color:var(--neon-blue);"></i> Complete Activity & Payment History</h3>
             <table>
                 <thead><tr><th>Date/Time</th><th>House</th><th>Type</th><th>Details</th><th>Amount</th></tr></thead>
                 <tbody id="historyTableBody"></tbody>
@@ -452,32 +554,10 @@
         </div>
     </div>
 
-    <!-- 3. BILLS & WATER BILL / PURCHASE GENERATE -->
+    <!-- 4. BILLS -->
     <div id="tab-bills" class="tab-panel">
-        <div class="glass-card" id="billGenCard">
-            <h3 style="font-size:16px;margin-bottom:6px;">Generate Water Bill / Purchase Bill</h3>
-            <p style="font-size:12.5px;color:var(--text-muted);">Only <b>Super Admin</b> can generate new bills. Anyone else can view.</p>
-            <div id="billLockNotice" class="locked-banner" style="display:none;margin-top:10px;">
-                View-only mode: Login as <b>Super Admin</b> from sidebar to generate water or purchase bills.
-            </div>
-            <div class="form-grid" id="billFormFields">
-                <select id="billHouse">
-                    <option value="#101">House #101</option>
-                    <option value="#102">House #102</option>
-                    <option value="#103">House #103</option>
-                </select>
-                <select id="billCategory">
-                    <option value="Water Bill">Water Bill</option>
-                    <option value="Purchase Bill (Meter/Valve)">Purchase Bill (Meter/Valve)</option>
-                </select>
-                <input type="number" id="billUnits" placeholder="Usage (kL) or Qty" value="15">
-                <input type="number" id="billAmount" placeholder="Amount (₹)" value="900">
-                <button class="btn-primary" onclick="generateBill()">Generate Bill</button>
-            </div>
-        </div>
-
         <div class="glass-card">
-            <h3 style="font-size:15px;">Generated Bills</h3>
+            <h3 style="font-size:15px;">Bills List (Generate from Super Admin Console)</h3>
             <table>
                 <thead><tr><th>Bill ID</th><th>House</th><th>Category</th><th>Usage / Qty</th><th>Amount</th><th>Status</th></tr></thead>
                 <tbody id="billsTableBody"></tbody>
@@ -485,17 +565,10 @@
         </div>
     </div>
 
-    <!-- 4. PROPERTIES -->
+    <!-- 5. PROPERTIES -->
     <div id="tab-properties" class="tab-panel">
         <div class="glass-card">
-            <h3 style="font-size:16px;margin-bottom:6px;">Properties</h3>
-            <p style="font-size:12.5px;color:var(--text-muted);">View properties anytime. Super Admin can add new properties.</p>
-            <div class="form-grid" id="propFormRow">
-                <input type="text" id="propCode" placeholder="House/Unit ID (e.g. #104)">
-                <input type="text" id="propBlock" placeholder="Block / Tower (e.g. Block B)">
-                <input type="text" id="propMeter" placeholder="Meter ID (e.g. MTR-104)">
-                <button class="btn-primary" onclick="addProperty()">Add Property</button>
-            </div>
+            <h3 style="font-size:15px;">Properties List</h3>
             <table>
                 <thead><tr><th>Property</th><th>Block</th><th>Meter ID</th><th>Status</th></tr></thead>
                 <tbody id="propertiesTableBody"></tbody>
@@ -503,17 +576,10 @@
         </div>
     </div>
 
-    <!-- 5. RESIDENTS -->
+    <!-- 6. RESIDENTS -->
     <div id="tab-residents" class="tab-panel">
         <div class="glass-card">
-            <h3 style="font-size:16px;margin-bottom:6px;">Residents Directory</h3>
-            <p style="font-size:12.5px;color:var(--text-muted);">View residents anytime. Super Admin can add new residents.</p>
-            <div class="form-grid" id="resFormRow">
-                <input type="text" id="resName" placeholder="Resident Name">
-                <input type="email" id="resEmail" placeholder="Resident Email">
-                <input type="text" id="resHouse" placeholder="House # (e.g. #104)">
-                <button class="btn-primary" onclick="addResident()">Add Resident</button>
-            </div>
+            <h3 style="font-size:15px;">Residents Directory</h3>
             <table>
                 <thead><tr><th>Name</th><th>Email</th><th>House</th></tr></thead>
                 <tbody id="residentsTableBody"></tbody>
@@ -521,10 +587,10 @@
         </div>
     </div>
 
-    <!-- 6. PAYMENTS (Resident Email Login + UPI/Card Direct Pay) -->
+    <!-- 7. PAYMENTS -->
     <div id="tab-payments" class="tab-panel">
         <div class="locked-banner" id="payAuthBanner">
-            To make a payment, login with <b>Resident Email</b> (click "Resident Email Login" in sidebar). Anyone can view payment status & history.
+            To make a payment, login with <b>Resident Email</b>. Anyone can view payment status & history.
         </div>
 
         <div class="phone-wrap">
@@ -537,8 +603,7 @@
                 <div class="gateway-card">
                     <div style="font-size:11px;letter-spacing:1px;color:var(--text-muted);">MONTHLY WATER BILL</div>
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
-                        <select id="gatewayHouseSelect" onchange="refreshGatewayCard()" style="max-width:165px;font-weight:700;">
-                        </select>
+                        <select id="gatewayHouseSelect" onchange="refreshGatewayCard()" style="max-width:170px;font-weight:700;"></select>
                         <span style="font-size:12px;color:var(--text-muted);">December 2026</span>
                     </div>
 
@@ -555,7 +620,7 @@
 
                     <div style="margin-top:12px;display:flex;align-items:center;gap:8px;font-size:12px;">
                         <span id="gwDot" style="width:9px;height:9px;border-radius:50%;background:var(--neon-green);display:inline-block;"></span>
-                        <span id="gwLiveStatus">Live Payment Status: Unpaid (Syncing with Admin Portal)</span>
+                        <span id="gwLiveStatus">Live Payment Status: Unpaid</span>
                     </div>
                 </div>
 
@@ -581,8 +646,8 @@
                 <div id="gwMsg" style="text-align:center;font-size:12px;color:var(--neon-green);margin-top:10px;min-height:18px;"></div>
 
                 <div class="mini-bnav">
-                    <div class="active" onclick="openTab('overview', document.querySelectorAll('.nav-item')[0])"><i class="fa-solid fa-house"></i><br>Home</div>
-                    <div onclick="openTab('history', document.querySelectorAll('.nav-item')[1])"><i class="fa-solid fa-clock-rotate-left"></i><br>History</div>
+                    <div class="active" onclick="openTab('overview', document.getElementById('nav-overview'))"><i class="fa-solid fa-house"></i><br>Home</div>
+                    <div onclick="openTab('history', document.getElementById('nav-history'))"><i class="fa-solid fa-clock-rotate-left"></i><br>History</div>
                     <div><i class="fa-solid fa-headset"></i><br>Support</div>
                     <div><i class="fa-solid fa-gear"></i><br>Settings</div>
                 </div>
@@ -595,7 +660,7 @@
 <div class="modal-backdrop" id="residentLoginModal">
     <div class="modal-box">
         <h3 style="font-size:17px;margin-bottom:8px;">Resident Email Login</h3>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Login with your email to pay bills. You can only pay; other admin controls stay locked.</p>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Login with your email to pay bills. Other controls remain locked.</p>
         <input type="email" id="loginResidentEmail" placeholder="resident@example.com" style="margin-bottom:10px;">
         <select id="loginResidentHouse" style="margin-bottom:14px;">
             <option value="#101">House #101</option>
@@ -613,7 +678,7 @@
 <div class="modal-backdrop" id="superAdminModal">
     <div class="modal-box">
         <h3 style="font-size:17px;margin-bottom:8px;">Super Admin Login</h3>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Demo passcode: <b>admin123</b> — unlocks bill generation, adding residents/properties & resolving alerts.</p>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Passcode: <b>admin123</b> — opens full Super Admin Command Console.</p>
         <input type="password" id="superAdminPass" placeholder="Enter Super Admin Passcode" style="margin-bottom:14px;">
         <div style="display:flex;gap:10px;justify-content:flex-end;">
             <button class="btn-mini" onclick="closeModal('superAdminModal')">Cancel</button>
@@ -623,7 +688,7 @@
 </div>
 
 <script>
-    const DB_KEY = "aquatrack_full_v2";
+    const DB_KEY = "aquatrack_full_v3";
     let payMethod = "UPI / GPay";
 
     const initialData = {
@@ -675,6 +740,10 @@
     }
 
     function openTab(name, navEl) {
+        if (name === "superadmin" && db.role !== "super_admin") {
+            openModal("superAdminModal");
+            return;
+        }
         document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
         document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
         const panel = document.getElementById("tab-" + name);
@@ -683,13 +752,22 @@
 
         const titles = {
             overview: "Overview",
+            superadmin: "Super Admin Command Console",
             history: "History",
-            bills: "Bills & Bill Generator",
+            bills: "Bills",
             properties: "Properties",
             residents: "Residents",
             payments: "Resident Payment Gateway"
         };
         document.getElementById("pageTitle").innerText = titles[name] || "AquaTrack";
+    }
+
+    function handleSuperAdminNav() {
+        if (db.role === "super_admin") {
+            openTab("superadmin", document.getElementById("nav-superadmin"));
+        } else {
+            openModal("superAdminModal");
+        }
     }
 
     function openModal(id) { document.getElementById(id).style.display = "flex"; }
@@ -707,7 +785,7 @@
         db.residentHouse = house;
         closeModal("residentLoginModal");
         saveDB();
-        openTab("payments");
+        openTab("payments", document.getElementById("nav-payments"));
     }
 
     function loginSuperAdmin() {
@@ -720,15 +798,16 @@
         document.getElementById("superAdminPass").value = "";
         closeModal("superAdminModal");
         saveDB();
+        openTab("superadmin", document.getElementById("nav-superadmin"));
     }
 
     function logoutRole() {
         db.role = "guest";
         db.residentEmail = "";
         saveDB();
+        openTab("overview", document.getElementById("nav-overview"));
     }
 
-    // Gauge & Usage Chart
     const gauge = new ApexCharts(document.querySelector("#healthGauge"), {
         series: [0],
         chart: { type: "radialBar", height: 150, sparkline: { enabled: true } },
@@ -751,23 +830,35 @@
     });
 
     function renderAll() {
+        const isSuper = db.role === "super_admin";
+        document.body.classList.toggle("super-admin-mode", isSuper);
+
         const chip = document.getElementById("roleChip");
-        if (db.role === "super_admin") {
+        const topBtn = document.getElementById("topActionBtn");
+        const sub = document.getElementById("pageSubtitle");
+
+        if (isSuper) {
             chip.className = "role-chip super";
-            chip.innerText = "Mode: Super Admin (Full Control)";
+            chip.innerText = "SUPER ADMIN MODE ACTIVE";
+            topBtn.className = "btn-warn";
+            topBtn.innerText = "Exit Super Admin";
+            topBtn.onclick = logoutRole;
+            sub.innerText = "Full Super Admin Control • Resolve Discrepancies, Generate Bills & Manage Residents/Properties";
         } else if (db.role === "resident") {
             chip.className = "role-chip";
-            chip.innerText = `Resident (${db.residentEmail}) • Pay Only`;
+            chip.innerText = `RESIDENT (${db.residentEmail})`;
+            topBtn.className = "btn-primary";
+            topBtn.innerText = "Super Admin Login";
+            topBtn.onclick = () => openModal("superAdminModal");
+            sub.innerText = "Resident Payment Mode • Pay your bill via UPI or Card";
         } else {
             chip.className = "role-chip";
-            chip.innerText = "Mode: View Only (Guest)";
+            chip.innerText = "VIEW ONLY (GUEST)";
+            topBtn.className = "btn-primary";
+            topBtn.innerText = "Super Admin Login";
+            topBtn.onclick = () => openModal("superAdminModal");
+            sub.innerText = "View-only by default • Email login for Payments • Super Admin login opens full Control Console";
         }
-
-        const isSuper = db.role === "super_admin";
-        document.getElementById("billLockNotice").style.display = isSuper ? "none" : "block";
-        document.getElementById("billFormFields").style.display = isSuper ? "grid" : "none";
-        document.getElementById("propFormRow").style.display = isSuper ? "grid" : "none";
-        document.getElementById("resFormRow").style.display = isSuper ? "grid" : "none";
 
         // Health
         const totalBills = db.bills.length || 1;
@@ -777,23 +868,42 @@
         document.getElementById("healthPct").innerText = pct + "%";
         document.getElementById("healthSub").innerText = `${paidBills}/${totalBills} Bills Paid`;
 
-        // Alerts
-        const alertList = document.getElementById("alertBoxList");
-        alertList.innerHTML = "";
+        // Overview Alert Summary (no direct resolve in normal overview)
+        document.getElementById("overviewAlertSummary").innerHTML =
+            `Active Discrepancy Alerts: <b style="color:#fff;">${db.alerts.length}</b><br>` +
+            `Flagged items are routed to the <b>Super Admin Console</b> for verification & resolution.`;
+
+        // Super Admin KPIs & Alerts
+        const totalAmt = db.bills.reduce((s, b) => s + Number(b.amount || 0), 0);
+        document.getElementById("saPendingAlerts").innerText = db.alerts.length;
+        document.getElementById("saTotalBilled").innerText = "₹" + totalAmt.toLocaleString("en-IN");
+        document.getElementById("saCounts").innerText = `${db.properties.length} / ${db.residents.length}`;
+
+        const saAlertList = document.getElementById("saAlertList");
+        saAlertList.innerHTML = "";
         if (db.alerts.length === 0) {
-            alertList.innerHTML = `<div style="color:var(--neon-green);font-size:13px;padding:12px;">No active discrepancies.</div>`;
+            saAlertList.innerHTML = `<div style="color:var(--neon-green);font-size:13px;padding:12px;">All discrepancies resolved.</div>`;
         } else {
             db.alerts.forEach((a, i) => {
-                const resolveBtn = isSuper
-                    ? `<button class="btn-resolve" onclick="resolveAlert(${i})">Resolve</button>`
-                    : `<span style="font-size:11px;color:var(--text-muted);">Super Admin</span>`;
-                alertList.innerHTML += `
+                saAlertList.innerHTML += `
                     <div class="alert-row">
                         <div><b>${a.title}</b><small>${a.reason}</small></div>
-                        ${resolveBtn}
+                        <button class="btn-resolve" onclick="resolveAlert(${i})">Resolve</button>
                     </div>`;
             });
         }
+
+        // Bill house dropdown
+        const bHouse = document.getElementById("billHouse");
+        const curBHouse = bHouse.value || "#101";
+        bHouse.innerHTML = "";
+        db.properties.forEach(p => {
+            const opt = document.createElement("option");
+            opt.value = p.house;
+            opt.textContent = `House ${p.house}`;
+            bHouse.appendChild(opt);
+        });
+        bHouse.value = curBHouse;
 
         // Overview Payments
         const ovBody = document.getElementById("overviewPaymentsBody");
@@ -810,43 +920,26 @@
                 </tr>`;
         });
 
-        // Bills table
-        const billsBody = document.getElementById("billsTableBody");
-        billsBody.innerHTML = "";
-        db.bills.forEach(b => {
-            billsBody.innerHTML += `
-                <tr>
-                    <td>${b.id}</td>
-                    <td>${b.house}</td>
-                    <td>${b.category}</td>
-                    <td>${b.units}</td>
-                    <td>₹${Number(b.amount).toLocaleString("en-IN")}</td>
-                    <td><span class="badge ${b.status === "PAID" ? "paid" : "unpaid"}">${b.status}</span></td>
-                </tr>`;
-        });
+        // Bills, Properties, Residents, History
+        document.getElementById("billsTableBody").innerHTML = db.bills.map(b =>
+            `<tr><td>${b.id}</td><td>${b.house}</td><td>${b.category}</td><td>${b.units}</td><td>₹${Number(b.amount).toLocaleString("en-IN")}</td><td><span class="badge ${b.status === "PAID" ? "paid" : "unpaid"}">${b.status}</span></td></tr>`
+        ).join("");
 
-        // Properties
-        const propBody = document.getElementById("propertiesTableBody");
-        propBody.innerHTML = "";
-        db.properties.forEach(p => {
-            propBody.innerHTML += `<tr><td>${p.house}</td><td>${p.block}</td><td>${p.meter}</td><td><span class="badge paid">${p.status}</span></td></tr>`;
-        });
+        document.getElementById("propertiesTableBody").innerHTML = db.properties.map(p =>
+            `<tr><td>${p.house}</td><td>${p.block}</td><td>${p.meter}</td><td><span class="badge paid">${p.status}</span></td></tr>`
+        ).join("");
 
-        // Residents
-        const resBody = document.getElementById("residentsTableBody");
-        resBody.innerHTML = "";
-        db.residents.forEach(r => {
-            resBody.innerHTML += `<tr><td>${r.name}</td><td>${r.email}</td><td>${r.house}</td></tr>`;
-        });
+        document.getElementById("residentsTableBody").innerHTML = db.residents.map(r =>
+            `<tr><td>${r.name}</td><td>${r.email}</td><td>${r.house}</td></tr>`
+        ).join("");
 
-        // History
-        const histBody = document.getElementById("historyTableBody");
-        histBody.innerHTML = "";
-        db.history.forEach(h => {
-            histBody.innerHTML += `<tr><td>${h.time}</td><td>${h.house}</td><td>${h.type}</td><td>${h.details}</td><td>${h.amount}</td></tr>`;
-        });
+        const histRows = db.history.map(h =>
+            `<tr><td>${h.time}</td><td>${h.house}</td><td>${h.type}</td><td>${h.details}</td><td>${h.amount}</td></tr>`
+        ).join("");
+        document.getElementById("historyTableBody").innerHTML = histRows;
+        document.getElementById("saHistoryBody").innerHTML = histRows;
 
-        // Gateway house dropdown & status
+        // Gateway
         const sel = document.getElementById("gatewayHouseSelect");
         const prevVal = db.role === "resident" ? db.residentHouse : (sel.value || "#101");
         sel.innerHTML = "";
@@ -872,7 +965,7 @@
         document.getElementById("gwKl").innerText = bill.units;
         document.getElementById("gwBtnAmt").innerHTML = `₹${Number(bill.amount).toFixed(2)} <i class="fa-solid fa-lock"></i>`;
         document.getElementById("gwLiveStatus").innerText =
-            `Live Payment Status: ${bill.status === "PAID" ? "Paid" : "Unpaid"} (Syncing with Admin Portal)`;
+            `Live Payment Status: ${bill.status === "PAID" ? "Paid" : "Unpaid"}`;
         document.getElementById("gwDot").style.background = bill.status === "PAID" ? "#00ff88" : "#f59e0b";
     }
 
