@@ -235,6 +235,7 @@
         }
         .status-pill.green { background: rgba(0, 255, 136, 0.1); color: var(--neon-green); border: 1px solid rgba(0, 255, 136, 0.5); }
         .status-pill.cyan { background: rgba(0, 243, 255, 0.1); color: var(--neon-blue); border: 1px solid rgba(0, 243, 255, 0.5); }
+        .status-pill.alert { background: rgba(255, 51, 102, 0.14); color: var(--neon-red); border: 1px solid rgba(255, 51, 102, 0.55); }
 
         .alert-list { display: flex; flex-direction: column; gap: 10px; max-height: 220px; overflow-y: auto; }
         .alert-row {
@@ -246,6 +247,10 @@
             justify-content: space-between;
             align-items: center;
             gap: 10px;
+        }
+        .alert-row.leak-alert {
+            border-left-color: var(--neon-orange);
+            background: rgba(245, 158, 11, 0.12);
         }
         .alert-row b { font-size: 12.5px; color: #fff; display: block; }
         .alert-row small { font-size: 11px; color: var(--text-muted); }
@@ -279,10 +284,13 @@
         .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
         .badge.paid { background: rgba(0, 255, 136, 0.15); color: var(--neon-green); }
         .badge.unpaid { background: rgba(255, 51, 102, 0.15); color: var(--neon-red); }
+        .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
 
         .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-top: 12px; }
-        input, select {
+        input, select, label.field-label {
             width: 100%;
+        }
+        input, select {
             padding: 10px 12px;
             border-radius: 10px;
             border: 1px solid rgba(0, 243, 255, 0.25);
@@ -290,6 +298,8 @@
             color: #fff;
             font-size: 13px;
         }
+        .field-wrap { display: flex; flex-direction: column; gap: 5px; }
+        .field-wrap span { font-size: 11px; color: var(--text-muted); }
 
         .locked-banner {
             padding: 12px 14px;
@@ -385,14 +395,37 @@
         }
         .modal-box {
             width: 100%;
-            max-width: 390px;
+            max-width: 440px;
             background: #0c1933;
             border: 1px solid var(--border);
             border-radius: 18px;
             padding: 22px;
+            max-height: 90vh;
+            overflow-y: auto;
         }
 
         .chart-box { height: 210px; }
+
+        @media print {
+            .sidebar, .header, .session-bar, .btn-primary, .btn-mini, .btn-flag, .btn-resolve, .btn-warn {
+                display: none !important;
+            }
+            .main-content {
+                margin-left: 0 !important;
+                width: 100% !important;
+                padding: 0 !important;
+            }
+            body {
+                background: #fff !important;
+                color: #000 !important;
+            }
+            .glass-card {
+                background: #fff !important;
+                color: #000 !important;
+                border: 1px solid #ccc !important;
+                box-shadow: none !important;
+            }
+        }
 
         @media (max-width: 1050px) {
             .grid-3, .grid-2, .kpi-grid { grid-template-columns: 1fr; }
@@ -411,6 +444,10 @@
     <div class="nav-menu">
         <div class="nav-section-label">View</div>
         <div class="nav-item active" id="nav-overview" onclick="openTab('overview', this)"><i class="fa-solid fa-chart-pie"></i> <span>Overview</span></div>
+        <div class="nav-item" id="nav-households" onclick="openTab('households', this)"><i class="fa-solid fa-house-user"></i> <span>Households & Meters</span></div>
+        <div class="nav-item" id="nav-tariffs" onclick="openTab('tariffs', this)"><i class="fa-solid fa-layer-group"></i> <span>Tariffs & Bulk Cost</span></div>
+        <div class="nav-item" id="nav-alerts" onclick="openTab('alerts', this)"><i class="fa-solid fa-bell"></i> <span>Leak & Overuse Alerts</span></div>
+        <div class="nav-item" id="nav-invoices" onclick="openTab('invoices', this)"><i class="fa-solid fa-file-pdf"></i> <span>PDF Invoices</span></div>
         <div class="nav-item" id="nav-history" onclick="openTab('history', this)"><i class="fa-solid fa-clock-rotate-left"></i> <span>History</span></div>
         <div class="nav-item" id="nav-bills" onclick="openTab('bills', this)"><i class="fa-solid fa-file-invoice"></i> <span>Bills</span></div>
         <div class="nav-item" id="nav-properties" onclick="openTab('properties', this)"><i class="fa-solid fa-building"></i> <span>Properties</span></div>
@@ -448,12 +485,12 @@
             </div>
 
             <div class="glass-card status-stack">
-                <div class="status-pill green"><i class="fa-solid fa-circle-check"></i> NO LEAKS DETECTED</div>
+                <div class="status-pill green" id="leakStatusPill"><i class="fa-solid fa-circle-check"></i> NO LEAKS DETECTED</div>
                 <div class="status-pill cyan"><i class="fa-solid fa-moon"></i> QUIET PERIOD</div>
             </div>
 
             <div class="glass-card">
-                <h3 style="font-size:15px;margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--neon-red);"></i> Discrepancy Summary</h3>
+                <h3 style="font-size:15px;margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--neon-red);"></i> Discrepancy & Leak Summary</h3>
                 <div id="overviewAlertSummary" style="font-size:13px;color:var(--text-muted);line-height:1.6;"></div>
             </div>
         </div>
@@ -471,6 +508,11 @@
                     <tbody id="overviewPaymentsBody"></tbody>
                 </table>
             </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 style="font-size:15px;margin-bottom:12px;"><i class="fa-solid fa-chart-column" style="color:var(--neon-green);"></i> Household Consumption Comparison (kL)</h3>
+            <div class="chart-box"><canvas id="householdBarChart"></canvas></div>
         </div>
     </div>
 
@@ -508,7 +550,10 @@
                     <input type="number" id="billUnits" placeholder="Usage (kL) or Qty" value="15">
                     <input type="number" id="billAmount" placeholder="Amount (₹)" value="900">
                 </div>
-                <button class="btn-primary" style="margin-top:12px;" onclick="generateBill()">Generate Bill</button>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+                    <button class="btn-primary" onclick="generateBill()">Generate Bill</button>
+                    <button class="btn-mini" onclick="recalculateAllTieredAndSharedBills()">Recalculate Tiered + Shared Bills</button>
+                </div>
             </div>
         </div>
 
@@ -543,7 +588,111 @@
         </div>
     </div>
 
-    <!-- 3. HISTORY -->
+    <!-- 3. HOUSEHOLDS & METER READINGS -->
+    <div id="tab-households" class="tab-panel">
+        <div class="glass-card">
+            <h3 style="font-size:16px;margin-bottom:6px;"><i class="fa-solid fa-gauge-high" style="color:var(--neon-blue);"></i> Log Household Meter Reading</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);">Enter new meter reading (kL) to calculate consumption, check leak/overuse threshold, and update tiered + shared billing.</p>
+            <div class="form-grid">
+                <div class="field-wrap"><span>Household</span><select id="mrHouseSelect" onchange="syncPrevReadingInput()"></select></div>
+                <div class="field-wrap"><span>Previous Reading (kL)</span><input type="number" step="0.1" id="mrPrevReading" readonly></div>
+                <div class="field-wrap"><span>New Meter Reading (kL)</span><input type="number" step="0.1" id="mrNewReading" placeholder="e.g. 125.0"></div>
+                <div class="field-wrap"><span>Threshold Limit (kL)</span><input type="number" step="0.5" id="mrThreshold" value="20"></div>
+            </div>
+            <button class="btn-primary" style="margin-top:12px;" onclick="logMeterReading()">Save Reading & Check Leak/Overuse</button>
+            <div id="mrFeedback" style="margin-top:10px;font-size:12.5px;color:var(--neon-green);"></div>
+        </div>
+
+        <div class="glass-card">
+            <h3 style="font-size:15px;margin-bottom:8px;">Households Consumption, Area & Tiered Bill Breakdown</h3>
+            <table>
+                <thead>
+                <tr>
+                    <th>House</th>
+                    <th>Sq.Ft / Occupancy</th>
+                    <th>Prev / Curr (kL)</th>
+                    <th>Usage (kL)</th>
+                    <th>Tiered Bill</th>
+                    <th>Shared Cost</th>
+                    <th>Total Bill</th>
+                </tr>
+                </thead>
+                <tbody id="householdsTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 4. TIERED WATER TARIFFS & BULK TANKER PURCHASES -->
+    <div id="tab-tariffs" class="tab-panel">
+        <div class="grid-2">
+            <div class="glass-card">
+                <h3 style="font-size:16px;margin-bottom:6px;"><i class="fa-solid fa-sliders" style="color:var(--neon-blue);"></i> Tiered Water Tariff & Shared Cost Rules</h3>
+                <p style="font-size:12.5px;color:var(--text-muted);">First 10 kL uses Base Rate (₹/kL); usage above 10 kL uses Higher Tier Rate (₹/kL). Common/bulk cost splits across households.</p>
+                <div class="form-grid">
+                    <div class="field-wrap"><span>Base Tier Limit (kL)</span><input type="number" id="tariffTierLimit" value="10"></div>
+                    <div class="field-wrap"><span>Base Rate (₹ / kL)</span><input type="number" id="tariffBaseRate" value="35"></div>
+                    <div class="field-wrap"><span>Higher Tier Rate (₹ / kL)</span><input type="number" id="tariffHighRate" value="65"></div>
+                    <div class="field-wrap"><span>Shared Cost Mode</span>
+                        <select id="sharedDistMode">
+                            <option value="proportional">Proportional to Usage (kL)</option>
+                            <option value="area">Proportional to Flat Area (Sq.Ft)</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn-primary" style="margin-top:12px;" onclick="saveTariffSettings()">Save Tariff & Recalculate</button>
+                <div id="tariffFeedback" style="margin-top:10px;font-size:12.5px;color:var(--neon-green);"></div>
+            </div>
+
+            <div class="glass-card">
+                <h3 style="font-size:16px;margin-bottom:6px;"><i class="fa-solid fa-truck-droplet" style="color:var(--neon-green);"></i> Bulk Tanker / Municipal Water Purchase</h3>
+                <p style="font-size:12.5px;color:var(--text-muted);">Record bulk tanker or municipal supply costs to apportion fairly across households.</p>
+                <div class="form-grid">
+                    <div class="field-wrap"><span>Source</span><input type="text" id="tankerSource" placeholder="e.g. Municipal Tanker #4" value="Tanker Supply"></div>
+                    <div class="field-wrap"><span>Volume (kL)</span><input type="number" id="tankerKl" value="25"></div>
+                    <div class="field-wrap"><span>Purchase Cost (₹)</span><input type="number" id="tankerCost" value="1800"></div>
+                </div>
+                <button class="btn-primary" style="margin-top:12px;" onclick="addBulkPurchase()">Add Bulk Purchase</button>
+                <div id="tankerFeedback" style="margin-top:10px;font-size:12.5px;color:var(--neon-green);"></div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 style="font-size:15px;margin-bottom:8px;">Bulk Water Purchases Log</h3>
+            <table>
+                <thead><tr><th>Date</th><th>Source</th><th>Volume (kL)</th><th>Cost (₹)</th></tr></thead>
+                <tbody id="tankerTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 5. LEAK & OVERUSE ALERTS -->
+    <div id="tab-alerts" class="tab-panel">
+        <div class="glass-card">
+            <h3 style="font-size:16px;margin-bottom:6px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--neon-red);"></i> Leak & Overuse Anomaly Alerts</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);">Flags usage crossing overuse thresholds or abnormal spikes (&gt; 2σ / 1.5x household average) as potential leak indicators.</p>
+            <div class="alert-list" id="leakAlertsList" style="max-height:none;margin-top:12px;"></div>
+        </div>
+    </div>
+
+    <!-- 6. PDF INVOICES -->
+    <div id="tab-invoices" class="tab-panel">
+        <div class="glass-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div>
+                    <h3 style="font-size:16px;"><i class="fa-solid fa-file-pdf" style="color:var(--neon-blue);"></i> Household PDF Invoices</h3>
+                    <p style="font-size:12.5px;color:var(--text-muted);">Preview itemized invoice with tiered water tariff + shared tanker/common cost and download/print as PDF.</p>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <select id="invoiceHouseSelect" onchange="renderInvoicePreview()" style="max-width:160px;"></select>
+                    <button class="btn-primary" onclick="window.print()"><i class="fa-solid fa-download"></i> Download / Print PDF</button>
+                </div>
+            </div>
+
+            <div id="invoicePreviewCard" style="margin-top:18px;padding:18px;border-radius:14px;border:1px solid var(--border);background:rgba(6,15,34,0.65);"></div>
+        </div>
+    </div>
+
+    <!-- 7. HISTORY -->
     <div id="tab-history" class="tab-panel">
         <div class="glass-card">
             <h3 style="font-size:16px;margin-bottom:10px;"><i class="fa-solid fa-clock-rotate-left" style="color:var(--neon-blue);"></i> Complete Activity & Payment History</h3>
@@ -554,7 +703,7 @@
         </div>
     </div>
 
-    <!-- 4. BILLS -->
+    <!-- 8. BILLS -->
     <div id="tab-bills" class="tab-panel">
         <div class="glass-card">
             <h3 style="font-size:15px;">Bills List (Generate from Super Admin Console)</h3>
@@ -565,7 +714,7 @@
         </div>
     </div>
 
-    <!-- 5. PROPERTIES -->
+    <!-- 9. PROPERTIES -->
     <div id="tab-properties" class="tab-panel">
         <div class="glass-card">
             <h3 style="font-size:15px;">Properties List</h3>
@@ -576,7 +725,7 @@
         </div>
     </div>
 
-    <!-- 6. RESIDENTS -->
+    <!-- 10. RESIDENTS -->
     <div id="tab-residents" class="tab-panel">
         <div class="glass-card">
             <h3 style="font-size:15px;">Residents Directory</h3>
@@ -587,7 +736,7 @@
         </div>
     </div>
 
-    <!-- 7. PAYMENTS -->
+    <!-- 11. PAYMENTS -->
     <div id="tab-payments" class="tab-panel">
         <div class="locked-banner" id="payAuthBanner">
             To make a payment, login with <b>Resident Email</b>. Anyone can view payment status & history.
@@ -688,13 +837,27 @@
 </div>
 
 <script>
-    const DB_KEY = "aquatrack_full_v3";
+    const DB_KEY = "aquatrack_full_v4";
     let payMethod = "UPI / GPay";
 
     const initialData = {
         role: "guest", // "guest" | "resident" | "super_admin"
         residentEmail: "",
         residentHouse: "#101",
+        tariff: {
+            tierLimitKl: 10,
+            baseRate: 35,
+            highRate: 65,
+            sharedMode: "proportional" // "proportional" | "area"
+        },
+        households: [
+            { house: "#101", areaSqft: 1200, residentsCount: 4, prevReading: 100.0, currReading: 114.6, usageKl: 14.6, historyKl: [12, 13.5, 14.6], thresholdKl: 20 },
+            { house: "#102", areaSqft: 1000, residentsCount: 3, prevReading: 80.0, currReading: 89.2, usageKl: 9.2, historyKl: [8.5, 9.0, 9.2], thresholdKl: 20 },
+            { house: "#103", areaSqft: 1500, residentsCount: 5, prevReading: 140.0, currReading: 158.0, usageKl: 18.0, historyKl: [15, 16.5, 18.0], thresholdKl: 22 }
+        ],
+        bulkPurchases: [
+            { date: "Dec 02, 2026", source: "Municipal Tanker #2", kl: 25, cost: 1800 }
+        ],
         properties: [
             { house: "#101", block: "Block A", meter: "MTR-101", status: "Active" },
             { house: "#102", block: "Block A", meter: "MTR-102", status: "Active" },
@@ -711,7 +874,7 @@
             { id: "BILL-103", house: "#103", category: "Purchase Bill (Meter/Valve)", units: "1 Unit", amount: 1200, status: "UNPAID" }
         ],
         alerts: [
-            { id: "ALT-1", house: "#101", title: "House #101: Payment status check requested", reason: "Needs Super Admin verification" }
+            { id: "ALT-1", house: "#101", title: "House #101: Payment status check requested", reason: "Needs Super Admin verification", kind: "discrepancy" }
         ],
         history: [
             { time: "Dec 05, 10:15 AM", house: "#102", type: "Payment", details: "Paid via UPI / GPay", amount: "₹500" },
@@ -739,6 +902,31 @@
         renderAll();
     }
 
+    function calculateTieredBill(usageKl) {
+        const limit = Number(db.tariff.tierLimitKl || 10);
+        const baseRate = Number(db.tariff.baseRate || 35);
+        const highRate = Number(db.tariff.highRate || 65);
+        const u = Math.max(0, Number(usageKl || 0));
+        if (u <= limit) return Math.round(u * baseRate);
+        return Math.round(limit * baseRate + (u - limit) * highRate);
+    }
+
+    function calculateSharedCostForHouse(hh) {
+        const totalBulkCost = db.bulkPurchases.reduce((sum, item) => sum + Number(item.cost || 0), 0);
+        if (totalBulkCost <= 0 || db.households.length === 0) return 0;
+
+        if (db.tariff.sharedMode === "area") {
+            const totalArea = db.households.reduce((s, h) => s + Number(h.areaSqft || 1), 0) || 1;
+            return Math.round((totalBulkCost * Number(hh.areaSqft || 1)) / totalArea);
+        } else {
+            const totalUsage = db.households.reduce((s, h) => s + Number(h.usageKl || 0), 0);
+            if (totalUsage <= 0) {
+                return Math.round(totalBulkCost / db.households.length);
+            }
+            return Math.round((totalBulkCost * Number(hh.usageKl || 0)) / totalUsage);
+        }
+    }
+
     function openTab(name, navEl) {
         if (name === "superadmin" && db.role !== "super_admin") {
             openModal("superAdminModal");
@@ -753,6 +941,10 @@
         const titles = {
             overview: "Overview",
             superadmin: "Super Admin Command Console",
+            households: "Households & Meter Readings",
+            tariffs: "Tiered Tariffs & Bulk Tanker Purchases",
+            alerts: "Leak & Overuse Alerts",
+            invoices: "PDF Invoices",
             history: "History",
             bills: "Bills",
             properties: "Properties",
@@ -760,6 +952,7 @@
             payments: "Resident Payment Gateway"
         };
         document.getElementById("pageTitle").innerText = titles[name] || "AquaTrack";
+        if (name === "invoices") renderInvoicePreview();
     }
 
     function handleSuperAdminNav() {
@@ -820,13 +1013,38 @@
     const uGrad = uCtx.createLinearGradient(0, 0, 0, 210);
     uGrad.addColorStop(0, "rgba(0, 243, 255, 0.35)");
     uGrad.addColorStop(1, "rgba(0, 243, 255, 0)");
-    new Chart(uCtx, {
+    const usageLineChart = new Chart(uCtx, {
         type: "line",
         data: {
             labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-            datasets: [{ label: "Water Usage", data: [20, 38, 32, 65, 50, 74, 58], borderColor: "#00f3ff", backgroundColor: uGrad, borderWidth: 2.5, tension: 0.4, fill: true, pointRadius: 2 }]
+            datasets: [{ label: "Water Usage (kL)", data: [20, 38, 32, 65, 50, 74, 58], borderColor: "#00f3ff", backgroundColor: uGrad, borderWidth: 2.5, tension: 0.4, fill: true, pointRadius: 2 }]
         },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: "#8fa3bf" } }, y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#8fa3bf" } } } }
+    });
+
+    const bCtx = document.getElementById("householdBarChart").getContext("2d");
+    const householdBarChart = new Chart(bCtx, {
+        type: "bar",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Usage (kL)",
+                data: [],
+                backgroundColor: "rgba(0, 243, 255, 0.45)",
+                borderColor: "#00f3ff",
+                borderWidth: 1.5,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: "#8fa3bf" } },
+                y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#8fa3bf" } }
+            }
+        }
     });
 
     function renderAll() {
@@ -868,9 +1086,21 @@
         document.getElementById("healthPct").innerText = pct + "%";
         document.getElementById("healthSub").innerText = `${paidBills}/${totalBills} Bills Paid`;
 
-        // Overview Alert Summary (no direct resolve in normal overview)
+        // Leak / Overuse status pill
+        const leakAlerts = db.alerts.filter(a => a.kind === "leak" || a.kind === "overuse");
+        const leakPill = document.getElementById("leakStatusPill");
+        if (leakAlerts.length > 0) {
+            leakPill.className = "status-pill alert";
+            leakPill.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${leakAlerts.length} LEAK / OVERUSE ALERT(S)`;
+        } else {
+            leakPill.className = "status-pill green";
+            leakPill.innerHTML = `<i class="fa-solid fa-circle-check"></i> NO LEAKS DETECTED`;
+        }
+
+        // Overview Alert Summary
         document.getElementById("overviewAlertSummary").innerHTML =
-            `Active Discrepancy Alerts: <b style="color:#fff;">${db.alerts.length}</b><br>` +
+            `Active Discrepancy Alerts: <b style="color:#fff;">${db.alerts.filter(a => a.kind !== "leak" && a.kind !== "overuse").length}</b> • ` +
+            `Leak/Overuse Alerts: <b style="color:#fcd34d;">${leakAlerts.length}</b><br>` +
             `Flagged items are routed to the <b>Super Admin Console</b> for verification & resolution.`;
 
         // Super Admin KPIs & Alerts
@@ -886,9 +1116,28 @@
         } else {
             db.alerts.forEach((a, i) => {
                 saAlertList.innerHTML += `
-                    <div class="alert-row">
+                    <div class="alert-row ${a.kind === "leak" || a.kind === "overuse" ? "leak-alert" : ""}">
                         <div><b>${a.title}</b><small>${a.reason}</small></div>
                         <button class="btn-resolve" onclick="resolveAlert(${i})">Resolve</button>
+                    </div>`;
+            });
+        }
+
+        // Leak & Overuse Alerts Tab
+        const leakListEl = document.getElementById("leakAlertsList");
+        leakListEl.innerHTML = "";
+        if (leakAlerts.length === 0) {
+            leakListEl.innerHTML = `<div style="color:var(--neon-green);font-size:13px;padding:12px;">No active leak or overuse anomalies detected.</div>`;
+        } else {
+            leakAlerts.forEach((a) => {
+                const idx = db.alerts.findIndex(x => x.id === a.id);
+                const actionBtn = isSuper
+                    ? `<button class="btn-resolve" onclick="resolveAlert(${idx})">Resolve</button>`
+                    : `<span style="font-size:11.5px;color:var(--text-muted);">Super Admin resolves</span>`;
+                leakListEl.innerHTML += `
+                    <div class="alert-row leak-alert">
+                        <div><b>${a.title}</b><small>${a.reason}</small></div>
+                        ${actionBtn}
                     </div>`;
             });
         }
@@ -904,6 +1153,69 @@
             bHouse.appendChild(opt);
         });
         bHouse.value = curBHouse;
+
+        // Meter reading house select
+        const mrSel = document.getElementById("mrHouseSelect");
+        const curMrHouse = mrSel.value || (db.households[0] ? db.households[0].house : "#101");
+        mrSel.innerHTML = "";
+        db.households.forEach(h => {
+            const opt = document.createElement("option");
+            opt.value = h.house;
+            opt.textContent = `House ${h.house}`;
+            mrSel.appendChild(opt);
+        });
+        mrSel.value = curMrHouse;
+        syncPrevReadingInput();
+
+        // Tariff inputs sync
+        document.getElementById("tariffTierLimit").value = db.tariff.tierLimitKl;
+        document.getElementById("tariffBaseRate").value = db.tariff.baseRate;
+        document.getElementById("tariffHighRate").value = db.tariff.highRate;
+        document.getElementById("sharedDistMode").value = db.tariff.sharedMode;
+
+        // Households table + Bar chart
+        const hhBody = document.getElementById("householdsTableBody");
+        hhBody.innerHTML = "";
+        const barLabels = [];
+        const barValues = [];
+        db.households.forEach(h => {
+            const tiered = calculateTieredBill(h.usageKl);
+            const shared = calculateSharedCostForHouse(h);
+            const total = tiered + shared;
+            barLabels.push(h.house);
+            barValues.push(Number(h.usageKl || 0));
+            hhBody.innerHTML += `
+                <tr>
+                    <td><b>${h.house}</b></td>
+                    <td>${h.areaSqft} sq.ft • ${h.residentsCount} ppl</td>
+                    <td>${Number(h.prevReading).toFixed(1)} → ${Number(h.currReading).toFixed(1)} kL</td>
+                    <td>${Number(h.usageKl).toFixed(1)} kL</td>
+                    <td>₹${tiered.toLocaleString("en-IN")}</td>
+                    <td>₹${shared.toLocaleString("en-IN")}</td>
+                    <td><b>₹${total.toLocaleString("en-IN")}</b></td>
+                </tr>`;
+        });
+        householdBarChart.data.labels = barLabels;
+        householdBarChart.data.datasets[0].data = barValues;
+        householdBarChart.update();
+
+        // Bulk purchases table
+        document.getElementById("tankerTableBody").innerHTML = db.bulkPurchases.map(bp =>
+            `<tr><td>${bp.date}</td><td>${bp.source}</td><td>${bp.kl} kL</td><td>₹${Number(bp.cost).toLocaleString("en-IN")}</td></tr>`
+        ).join("");
+
+        // Invoice dropdown & preview
+        const invSel = document.getElementById("invoiceHouseSelect");
+        const curInv = invSel.value || (db.households[0] ? db.households[0].house : "#101");
+        invSel.innerHTML = "";
+        db.households.forEach(h => {
+            const opt = document.createElement("option");
+            opt.value = h.house;
+            opt.textContent = `House ${h.house}`;
+            invSel.appendChild(opt);
+        });
+        invSel.value = curInv;
+        renderInvoicePreview();
 
         // Overview Payments
         const ovBody = document.getElementById("overviewPaymentsBody");
@@ -957,6 +1269,171 @@
         refreshGatewayCard();
     }
 
+    function syncPrevReadingInput() {
+        const house = document.getElementById("mrHouseSelect").value;
+        const hh = db.households.find(h => h.house === house);
+        if (hh) {
+            document.getElementById("mrPrevReading").value = Number(hh.currReading).toFixed(1);
+            document.getElementById("mrThreshold").value = hh.thresholdKl || 20;
+        }
+    }
+
+    function logMeterReading() {
+        const house = document.getElementById("mrHouseSelect").value;
+        const newReading = parseFloat(document.getElementById("mrNewReading").value);
+        const threshold = parseFloat(document.getElementById("mrThreshold").value) || 20;
+        const hh = db.households.find(h => h.house === house);
+        if (!hh || isNaN(newReading)) {
+            document.getElementById("mrFeedback").innerText = "Please enter a valid new meter reading.";
+            return;
+        }
+        const prev = Number(hh.currReading);
+        if (newReading < prev) {
+            document.getElementById("mrFeedback").innerText = "New reading cannot be less than current reading.";
+            return;
+        }
+
+        const consumption = Number((newReading - prev).toFixed(1));
+        const avgHist = (hh.historyKl && hh.historyKl.length)
+            ? hh.historyKl.reduce((a, b) => a + b, 0) / hh.historyKl.length
+            : consumption;
+
+        hh.prevReading = prev;
+        hh.currReading = newReading;
+        hh.usageKl = consumption;
+        hh.thresholdKl = threshold;
+        hh.historyKl = [...(hh.historyKl || []), consumption].slice(-8);
+
+        // Check overuse or anomaly/leak (> threshold or > 1.5x average)
+        if (consumption > avgHist * 1.5 && consumption > 10) {
+            db.alerts.unshift({
+                id: "ALT-LEAK-" + Date.now(),
+                house,
+                title: `${house}: Possible Leak / Spike (${consumption} kL vs avg ${avgHist.toFixed(1)} kL)`,
+                reason: "Abnormal consumption spike detected — verify plumbing/meter",
+                kind: "leak"
+            });
+        } else if (consumption > threshold) {
+            db.alerts.unshift({
+                id: "ALT-OVER-" + Date.now(),
+                house,
+                title: `${house}: Overuse Threshold Exceeded (${consumption} kL > ${threshold} kL)`,
+                reason: "Household crossed configured usage limit",
+                kind: "overuse"
+            });
+        }
+
+        const tiered = calculateTieredBill(consumption);
+        const shared = calculateSharedCostForHouse(hh);
+        const totalBill = tiered + shared;
+
+        const existingBill = db.bills.find(b => b.house === house && b.category === "Water Bill");
+        if (existingBill) {
+            existingBill.units = `${consumption} kL`;
+            existingBill.amount = totalBill;
+            existingBill.status = "UNPAID";
+        } else {
+            db.bills.unshift({
+                id: "BILL-" + Math.floor(100 + Math.random() * 900),
+                house,
+                category: "Water Bill",
+                units: `${consumption} kL`,
+                amount: totalBill,
+                status: "UNPAID"
+            });
+        }
+
+        db.history.unshift({
+            time: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
+            house,
+            type: "Meter Reading",
+            details: `Logged ${consumption} kL • Tiered ₹${tiered} + Shared ₹${shared}`,
+            amount: "₹" + totalBill.toLocaleString("en-IN")
+        });
+
+        document.getElementById("mrNewReading").value = "";
+        saveDB();
+        document.getElementById("mrFeedback").innerText =
+            `Updated ${house}: ${consumption} kL usage • Total Bill ₹${totalBill} (Tiered ₹${tiered} + Shared ₹${shared}).`;
+    }
+
+    function saveTariffSettings() {
+        db.tariff.tierLimitKl = Number(document.getElementById("tariffTierLimit").value) || 10;
+        db.tariff.baseRate = Number(document.getElementById("tariffBaseRate").value) || 35;
+        db.tariff.highRate = Number(document.getElementById("tariffHighRate").value) || 65;
+        db.tariff.sharedMode = document.getElementById("sharedDistMode").value;
+        recalculateAllTieredAndSharedBills(false);
+        saveDB();
+        document.getElementById("tariffFeedback").innerText = "Tariff & shared distribution rules saved and bills updated.";
+    }
+
+    function addBulkPurchase() {
+        const source = document.getElementById("tankerSource").value.trim() || "Bulk Tanker";
+        const kl = Number(document.getElementById("tankerKl").value) || 10;
+        const cost = Number(document.getElementById("tankerCost").value) || 1000;
+        const nowStr = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+        db.bulkPurchases.unshift({ date: nowStr, source, kl, cost });
+        db.history.unshift({
+            time: nowStr,
+            house: "ALL",
+            type: "Bulk Purchase",
+            details: `${source} (${kl} kL) apportioned across households`,
+            amount: "₹" + cost.toLocaleString("en-IN")
+        });
+        recalculateAllTieredAndSharedBills(false);
+        document.getElementById("tankerSource").value = "";
+        saveDB();
+        document.getElementById("tankerFeedback").innerText = `Added ${source} (₹${cost}) and distributed shared cost.`;
+    }
+
+    function recalculateAllTieredAndSharedBills(shouldSave = true) {
+        db.households.forEach(hh => {
+            const tiered = calculateTieredBill(hh.usageKl);
+            const shared = calculateSharedCostForHouse(hh);
+            const total = tiered + shared;
+            const bill = db.bills.find(b => b.house === hh.house && b.category === "Water Bill");
+            if (bill) {
+                bill.units = `${Number(hh.usageKl).toFixed(1)} kL`;
+                bill.amount = total;
+            }
+        });
+        if (shouldSave) saveDB();
+    }
+
+    function renderInvoicePreview() {
+        const house = document.getElementById("invoiceHouseSelect").value || "#101";
+        const hh = db.households.find(h => h.house === house) || db.households[0];
+        const res = db.residents.find(r => r.house === house);
+        const bill = db.bills.find(b => b.house === house);
+        if (!hh) return;
+
+        const tiered = calculateTieredBill(hh.usageKl);
+        const shared = calculateSharedCostForHouse(hh);
+        const total = tiered + shared;
+
+        document.getElementById("invoicePreviewCard").innerHTML = `
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:12px;">
+                <div>
+                    <div style="font-size:18px;font-weight:800;color:var(--neon-blue);">AquaTrack Official Water Invoice</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">House: <b>${hh.house}</b> • Resident: <b>${res ? res.name : "Resident"}</b> (${res ? res.email : "N/A"})</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:12px;color:var(--text-muted);">Billing Cycle: December 2026</div>
+                    <div style="margin-top:4px;"><span class="badge ${bill && bill.status === "PAID" ? "paid" : "unpaid"}">${bill ? bill.status : "UNPAID"}</span></div>
+                </div>
+            </div>
+            <table style="margin-top:12px;">
+                <thead><tr><th>Charge Component</th><th>Calculation Basis</th><th>Amount</th></tr></thead>
+                <tbody>
+                    <tr><td>Tiered Water Consumption (${Number(hh.usageKl).toFixed(1)} kL)</td><td>First ${db.tariff.tierLimitKl} kL @ ₹${db.tariff.baseRate}/kL, Above @ ₹${db.tariff.highRate}/kL</td><td>₹${tiered.toLocaleString("en-IN")}</td></tr>
+                    <tr><td>Shared Tanker / Common Area Cost</td><td>Mode: ${db.tariff.sharedMode === "area" ? "Flat Area (Sq.Ft)" : "Proportional Usage (kL)"}</td><td>₹${shared.toLocaleString("en-IN")}</td></tr>
+                    <tr><td><b>Total Payable Amount</b></td><td><b>Includes Tiered + Shared Allocation</b></td><td><b>₹${total.toLocaleString("en-IN")}</b></td></tr>
+                </tbody>
+            </table>
+        `;
+    }
+
     function refreshGatewayCard() {
         const house = document.getElementById("gatewayHouseSelect").value;
         const bill = db.bills.find(b => b.house === house) || db.bills[0];
@@ -1007,7 +1484,8 @@
             id: "ALT-" + Date.now(),
             house,
             title: `${house}: Error flagged for Super Admin`,
-            reason: "Awaiting Super Admin verification & resolution"
+            reason: "Awaiting Super Admin verification & resolution",
+            kind: "discrepancy"
         });
         db.history.unshift({
             time: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
@@ -1024,12 +1502,12 @@
         const item = db.alerts[index];
         if (!item) return;
         const bill = db.bills.find(b => b.house === item.house);
-        if (bill) bill.status = "PAID";
+        if (bill && item.kind === "discrepancy") bill.status = "PAID";
         db.history.unshift({
             time: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
             house: item.house,
             type: "Super Admin Resolved",
-            details: "Verified discrepancy & marked PAID",
+            details: `Resolved alert: ${item.title}`,
             amount: bill ? "₹" + bill.amount : "-"
         });
         db.alerts.splice(index, 1);
@@ -1062,6 +1540,9 @@
         const meter = document.getElementById("propMeter").value.trim();
         if (!house || !block || !meter) return;
         db.properties.push({ house, block, meter, status: "Active" });
+        if (!db.households.some(h => h.house === house)) {
+            db.households.push({ house, areaSqft: 1100, residentsCount: 3, prevReading: 0, currReading: 0, usageKl: 0, historyKl: [0], thresholdKl: 20 });
+        }
         document.getElementById("propCode").value = "";
         document.getElementById("propBlock").value = "";
         document.getElementById("propMeter").value = "";
