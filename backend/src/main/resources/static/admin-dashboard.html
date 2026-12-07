@@ -42,6 +42,58 @@
             transition: background 0.3s ease;
         }
 
+        /* Mandatory Login Gate Screen Before Overview */
+        .login-gate-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.12), transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(0, 255, 136, 0.1), transparent 45%),
+                        #050a18;
+        }
+
+        .login-gate-card {
+            width: 100%;
+            max-width: 430px;
+            background: rgba(12, 25, 51, 0.92);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 26px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .gate-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--neon-blue);
+            margin-bottom: 6px;
+        }
+
+        .gate-sub {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+        }
+
+        body.authenticated .login-gate-screen {
+            display: none;
+        }
+
+        body:not(.authenticated) .sidebar,
+        body:not(.authenticated) .main-content {
+            filter: blur(6px);
+            pointer-events: none;
+            user-select: none;
+        }
+
         /* Sidebar */
         .sidebar {
             width: 265px;
@@ -284,13 +336,10 @@
         .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
         .badge.paid { background: rgba(0, 255, 136, 0.15); color: var(--neon-green); }
         .badge.unpaid { background: rgba(255, 51, 102, 0.15); color: var(--neon-red); }
-        .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
 
         .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-top: 12px; }
-        input, select, label.field-label {
-            width: 100%;
-        }
         input, select {
+            width: 100%;
             padding: 10px 12px;
             border-radius: 10px;
             border: 1px solid rgba(0, 243, 255, 0.25);
@@ -404,6 +453,35 @@
             overflow-y: auto;
         }
 
+        .auth-switch-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .auth-tab-btn {
+            padding: 9px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-muted);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .auth-tab-btn.active {
+            background: rgba(0, 243, 255, 0.14);
+            color: var(--neon-blue);
+            border-color: var(--neon-blue);
+        }
+        .auth-msg {
+            font-size: 12px;
+            margin-bottom: 10px;
+            min-height: 16px;
+            color: var(--neon-green);
+        }
+        .auth-msg.err { color: var(--neon-red); }
+
         .chart-box { height: 210px; }
 
         @media print {
@@ -439,6 +517,49 @@
 </head>
 <body>
 
+<!-- MANDATORY LOGIN GATE BEFORE OVERVIEW OPENS -->
+<div class="login-gate-screen" id="loginGateScreen">
+    <div class="login-gate-card">
+        <div class="gate-brand"><i class="fa-solid fa-droplet"></i> <span>AquaTrack</span></div>
+        <div class="gate-sub">Login with your ID & Password to open Overview & Dashboard.</div>
+
+        <div class="auth-switch-row">
+            <button type="button" class="auth-tab-btn active" id="gateTabLogin" onclick="switchGateMode('login')">Login</button>
+            <button type="button" class="auth-tab-btn" id="gateTabRegister" onclick="switchGateMode('register')">Create Account</button>
+        </div>
+
+        <!-- Gate Login Form -->
+        <div id="gateLoginBox">
+            <input type="text" id="gateLoginId" placeholder="User ID or Email (e.g. ramesh101)" style="margin-bottom:10px;">
+            <input type="password" id="gateLoginPass" placeholder="Enter Password (e.g. user123)" style="margin-bottom:10px;">
+            <div class="auth-msg" id="gateLoginMsg"></div>
+            <button class="btn-primary" style="width:100%;" onclick="gateLoginSubmit()">Login & Open Overview</button>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">Super Admin Direct Unlock (Passcode: <b>admin123</b>)</div>
+                <div style="display:flex;gap:8px;">
+                    <input type="password" id="gateSuperPass" placeholder="Super Admin Passcode">
+                    <button class="btn-mini" onclick="gateSuperAdminSubmit()">Admin Login</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gate Create Account Form -->
+        <div id="gateRegisterBox" style="display:none;">
+            <input type="text" id="gateRegName" placeholder="Full Name" style="margin-bottom:10px;">
+            <input type="text" id="gateRegId" placeholder="Create User ID or Email" style="margin-bottom:10px;">
+            <input type="password" id="gateRegPass" placeholder="Create Password (min 4 chars)" style="margin-bottom:10px;">
+            <select id="gateRegHouse" style="margin-bottom:10px;">
+                <option value="#101">House #101</option>
+                <option value="#102">House #102</option>
+                <option value="#103">House #103</option>
+            </select>
+            <div class="auth-msg" id="gateRegisterMsg"></div>
+            <button class="btn-primary" style="width:100%;" onclick="gateRegisterSubmit()">Create Account & Open Overview</button>
+        </div>
+    </div>
+</div>
+
 <aside class="sidebar">
     <div class="logo"><i class="fa-solid fa-droplet"></i> <span>AquaTrack</span></div>
     <div class="nav-menu">
@@ -455,9 +576,10 @@
         <div class="nav-item" id="nav-payments" onclick="openTab('payments', this)"><i class="fa-solid fa-money-bill-wave"></i> <span>Payments</span></div>
 
         <div class="nav-section-label">Access & Auth</div>
-        <div class="nav-item" onclick="openModal('residentLoginModal')"><i class="fa-solid fa-envelope"></i> <span>Resident Email Login</span></div>
+        <div class="nav-item" onclick="openAccountModal('login')"><i class="fa-solid fa-right-to-bracket"></i> <span>Switch User</span></div>
+        <div class="nav-item" onclick="openAccountModal('register')"><i class="fa-solid fa-user-plus"></i> <span>Create Account</span></div>
         <div class="nav-item admin-btn" id="nav-superadmin" onclick="handleSuperAdminNav()"><i class="fa-solid fa-user-shield"></i> <span>Super Admin Console</span></div>
-        <div class="nav-item danger-btn" onclick="logoutRole()"><i class="fa-solid fa-right-from-bracket"></i> <span>Logout Role</span></div>
+        <div class="nav-item danger-btn" onclick="logoutRole()"><i class="fa-solid fa-right-from-bracket"></i> <span>Logout (Lock)</span></div>
     </div>
 </aside>
 
@@ -465,11 +587,12 @@
     <div class="header">
         <div>
             <h1 id="pageTitle">Overview</h1>
-            <p id="pageSubtitle">View-only by default • Email login for Payments • Super Admin login opens full Control Console</p>
+            <p id="pageSubtitle">Authenticated Session • Create your own User ID & Password or login anytime</p>
         </div>
         <div class="session-bar">
-            <span class="role-chip" id="roleChip">Mode: View Only (Guest)</span>
-            <button class="btn-mini" onclick="openModal('residentLoginModal')">Resident Login</button>
+            <span class="role-chip" id="roleChip">Locked</span>
+            <button class="btn-mini" onclick="openAccountModal('login')">Switch ID</button>
+            <button class="btn-mini" onclick="openAccountModal('register')">Create ID</button>
             <button class="btn-primary" id="topActionBtn" onclick="openModal('superAdminModal')">Super Admin Login</button>
         </div>
     </div>
@@ -516,7 +639,7 @@
         </div>
     </div>
 
-    <!-- 2. DEDICATED SUPER ADMIN COMMAND CENTER (Opens automatically on Super Admin Login) -->
+    <!-- 2. DEDICATED SUPER ADMIN COMMAND CENTER -->
     <div id="tab-superadmin" class="tab-panel">
         <div class="kpi-grid">
             <div class="kpi-box">
@@ -627,7 +750,7 @@
         <div class="grid-2">
             <div class="glass-card">
                 <h3 style="font-size:16px;margin-bottom:6px;"><i class="fa-solid fa-sliders" style="color:var(--neon-blue);"></i> Tiered Water Tariff & Shared Cost Rules</h3>
-                <p style="font-size:12.5px;color:var(--text-muted);">First 10 kL uses Base Rate (₹/kL); usage above 10 kL uses Higher Tier Rate (₹/kL). Common/bulk cost splits across households.</p>
+                <p style="font-size:12.5px;color:var(--text-muted);">Base tier uses Base Rate (₹/kL); usage above base tier uses Higher Tier Rate (₹/kL). Common/bulk cost splits across households.</p>
                 <div class="form-grid">
                     <div class="field-wrap"><span>Base Tier Limit (kL)</span><input type="number" id="tariffTierLimit" value="10"></div>
                     <div class="field-wrap"><span>Base Rate (₹ / kL)</span><input type="number" id="tariffBaseRate" value="35"></div>
@@ -669,7 +792,7 @@
     <div id="tab-alerts" class="tab-panel">
         <div class="glass-card">
             <h3 style="font-size:16px;margin-bottom:6px;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--neon-red);"></i> Leak & Overuse Anomaly Alerts</h3>
-            <p style="font-size:12.5px;color:var(--text-muted);">Flags usage crossing overuse thresholds or abnormal spikes (&gt; 2σ / 1.5x household average) as potential leak indicators.</p>
+            <p style="font-size:12.5px;color:var(--text-muted);">Flags usage crossing overuse thresholds or abnormal spikes above household average as potential leak indicators.</p>
             <div class="alert-list" id="leakAlertsList" style="max-height:none;margin-top:12px;"></div>
         </div>
     </div>
@@ -730,7 +853,7 @@
         <div class="glass-card">
             <h3 style="font-size:15px;">Residents Directory</h3>
             <table>
-                <thead><tr><th>Name</th><th>Email</th><th>House</th></tr></thead>
+                <thead><tr><th>Name</th><th>Email / User ID</th><th>House</th></tr></thead>
                 <tbody id="residentsTableBody"></tbody>
             </table>
         </div>
@@ -739,7 +862,7 @@
     <!-- 11. PAYMENTS -->
     <div id="tab-payments" class="tab-panel">
         <div class="locked-banner" id="payAuthBanner">
-            To make a payment, login with <b>Resident Email</b>. Anyone can view payment status & history.
+            Logged-in users can complete payments directly via UPI or Card.
         </div>
 
         <div class="phone-wrap">
@@ -764,7 +887,7 @@
                     <div class="reading-box">
                         <div class="reading-row"><span>Previous Reading</span><span>₹840.00</span></div>
                         <div class="reading-row"><span>Current Reading</span><span>₹760.00</span></div>
-                        <div class="reading-row"><span>Logged-in Email</span><span id="gwLoggedEmail">Not Logged In</span></div>
+                        <div class="reading-row"><span>Logged-in User</span><span id="gwLoggedEmail">Not Logged In</span></div>
                     </div>
 
                     <div style="margin-top:12px;display:flex;align-items:center;gap:8px;font-size:12px;">
@@ -805,20 +928,42 @@
     </div>
 </main>
 
-<!-- Resident Email Login Modal -->
-<div class="modal-backdrop" id="residentLoginModal">
+<!-- Switch User / Create Account Modal (Inside Dashboard) -->
+<div class="modal-backdrop" id="accountModal">
     <div class="modal-box">
-        <h3 style="font-size:17px;margin-bottom:8px;">Resident Email Login</h3>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Login with your email to pay bills. Other controls remain locked.</p>
-        <input type="email" id="loginResidentEmail" placeholder="resident@example.com" style="margin-bottom:10px;">
-        <select id="loginResidentHouse" style="margin-bottom:14px;">
-            <option value="#101">House #101</option>
-            <option value="#102">House #102</option>
-            <option value="#103">House #103</option>
-        </select>
-        <div style="display:flex;gap:10px;justify-content:flex-end;">
-            <button class="btn-mini" onclick="closeModal('residentLoginModal')">Cancel</button>
-            <button class="btn-primary" onclick="loginResident()">Login as Resident</button>
+        <div class="auth-switch-row">
+            <button type="button" class="auth-tab-btn active" id="authTabLogin" onclick="switchAccountMode('login')">Login</button>
+            <button type="button" class="auth-tab-btn" id="authTabRegister" onclick="switchAccountMode('register')">Create Account</button>
+        </div>
+
+        <div id="loginFormBox">
+            <h3 style="font-size:17px;margin-bottom:6px;">Login with Your ID & Password</h3>
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Enter your created User ID or Email and Password.</p>
+            <input type="text" id="loginUserIdInput" placeholder="User ID or Email" style="margin-bottom:10px;">
+            <input type="password" id="loginPasswordInput" placeholder="Enter Password" style="margin-bottom:10px;">
+            <div class="auth-msg" id="loginMsg"></div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn-mini" onclick="closeModal('accountModal')">Close</button>
+                <button class="btn-primary" onclick="loginWithCredentials()">Login</button>
+            </div>
+        </div>
+
+        <div id="registerFormBox" style="display:none;">
+            <h3 style="font-size:17px;margin-bottom:6px;">Create Your Account</h3>
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Create your own User ID / Email & Password and log in immediately.</p>
+            <input type="text" id="regFullName" placeholder="Full Name" style="margin-bottom:10px;">
+            <input type="text" id="regUserId" placeholder="Create User ID or Email" style="margin-bottom:10px;">
+            <input type="password" id="regPassword" placeholder="Create Password (min 4 chars)" style="margin-bottom:10px;">
+            <select id="regHouse" style="margin-bottom:10px;">
+                <option value="#101">House #101</option>
+                <option value="#102">House #102</option>
+                <option value="#103">House #103</option>
+            </select>
+            <div class="auth-msg" id="registerMsg"></div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn-mini" onclick="closeModal('accountModal')">Close</button>
+                <button class="btn-primary" onclick="createAccountAndLogin()">Create & Login</button>
+            </div>
         </div>
     </div>
 </div>
@@ -837,18 +982,25 @@
 </div>
 
 <script>
-    const DB_KEY = "aquatrack_full_v4";
+    const DB_KEY = "aquatrack_full_v6";
     let payMethod = "UPI / GPay";
 
     const initialData = {
         role: "guest", // "guest" | "resident" | "super_admin"
+        currentUserId: "",
+        currentUserName: "",
         residentEmail: "",
         residentHouse: "#101",
+        users: [
+            { name: "Ramesh Kumar", userId: "ramesh101", email: "ramesh101@example.com", password: "user123", house: "#101" },
+            { name: "Anitha Rao", userId: "anitha102", email: "anitha102@example.com", password: "user123", house: "#102" },
+            { name: "Karthik V", userId: "karthik103", email: "karthik103@example.com", password: "user123", house: "#103" }
+        ],
         tariff: {
             tierLimitKl: 10,
             baseRate: 35,
             highRate: 65,
-            sharedMode: "proportional" // "proportional" | "area"
+            sharedMode: "proportional"
         },
         households: [
             { house: "#101", areaSqft: 1200, residentsCount: 4, prevReading: 100.0, currReading: 114.6, usageKl: 14.6, historyKl: [12, 13.5, 14.6], thresholdKl: 20 },
@@ -889,7 +1041,9 @@
                 localStorage.setItem(DB_KEY, JSON.stringify(initialData));
                 return structuredClone(initialData);
             }
-            return JSON.parse(raw);
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed.users)) parsed.users = structuredClone(initialData.users);
+            return parsed;
         } catch {
             return structuredClone(initialData);
         }
@@ -900,6 +1054,204 @@
     function saveDB() {
         localStorage.setItem(DB_KEY, JSON.stringify(db));
         renderAll();
+    }
+
+    function switchGateMode(mode) {
+        const isReg = mode === "register";
+        document.getElementById("gateTabLogin").classList.toggle("active", !isReg);
+        document.getElementById("gateTabRegister").classList.toggle("active", isReg);
+        document.getElementById("gateLoginBox").style.display = isReg ? "none" : "block";
+        document.getElementById("gateRegisterBox").style.display = isReg ? "block" : "none";
+        document.getElementById("gateLoginMsg").innerText = "";
+        document.getElementById("gateRegisterMsg").innerText = "";
+    }
+
+    function gateLoginSubmit() {
+        const idVal = document.getElementById("gateLoginId").value.trim().toLowerCase();
+        const passVal = document.getElementById("gateLoginPass").value;
+        const msgEl = document.getElementById("gateLoginMsg");
+
+        if (!idVal || !passVal) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Please enter User ID / Email and Password.";
+            return;
+        }
+
+        const matched = db.users.find(
+            u => (u.userId.toLowerCase() === idVal || (u.email && u.email.toLowerCase() === idVal)) && u.password === passVal
+        );
+
+        if (!matched) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Invalid ID or Password. Click 'Create Account' to make your own ID.";
+            return;
+        }
+
+        db.role = "resident";
+        db.currentUserId = matched.userId;
+        db.currentUserName = matched.name;
+        db.residentEmail = matched.email;
+        db.residentHouse = matched.house || "#101";
+
+        document.getElementById("gateLoginId").value = "";
+        document.getElementById("gateLoginPass").value = "";
+        saveDB();
+        openTab("overview", document.getElementById("nav-overview"));
+    }
+
+    function gateRegisterSubmit() {
+        const name = document.getElementById("gateRegName").value.trim();
+        const userIdInput = document.getElementById("gateRegId").value.trim().toLowerCase();
+        const password = document.getElementById("gateRegPass").value;
+        const house = document.getElementById("gateRegHouse").value;
+        const msgEl = document.getElementById("gateRegisterMsg");
+
+        if (!name || !userIdInput || !password) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Please fill Name, User ID / Email, and Password.";
+            return;
+        }
+        if (password.length < 4) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Password must be at least 4 characters.";
+            return;
+        }
+
+        const exists = db.users.some(
+            u => u.userId.toLowerCase() === userIdInput || (u.email && u.email.toLowerCase() === userIdInput)
+        );
+        if (exists) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "This User ID / Email already exists. Try another one.";
+            return;
+        }
+
+        const emailVal = userIdInput.includes("@") ? userIdInput : `${userIdInput}@aquatrack.local`;
+        db.users.push({ name, userId: userIdInput, email: emailVal, password, house });
+        if (!db.residents.some(r => r.email.toLowerCase() === emailVal.toLowerCase())) {
+            db.residents.push({ name, email: emailVal, house });
+        }
+
+        db.role = "resident";
+        db.currentUserId = userIdInput;
+        db.currentUserName = name;
+        db.residentEmail = emailVal;
+        db.residentHouse = house;
+
+        document.getElementById("gateRegName").value = "";
+        document.getElementById("gateRegId").value = "";
+        document.getElementById("gateRegPass").value = "";
+        saveDB();
+        openTab("overview", document.getElementById("nav-overview"));
+    }
+
+    function gateSuperAdminSubmit() {
+        const pass = document.getElementById("gateSuperPass").value.trim();
+        const msgEl = document.getElementById("gateLoginMsg");
+        if (pass !== "admin123") {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Invalid Super Admin passcode. Try: admin123";
+            return;
+        }
+        db.role = "super_admin";
+        db.currentUserId = "superadmin";
+        db.currentUserName = "Super Admin";
+        document.getElementById("gateSuperPass").value = "";
+        saveDB();
+        openTab("superadmin", document.getElementById("nav-superadmin"));
+    }
+
+    function openAccountModal(mode) {
+        switchAccountMode(mode || "login");
+        openModal("accountModal");
+    }
+
+    function switchAccountMode(mode) {
+        const isReg = mode === "register";
+        document.getElementById("authTabLogin").classList.toggle("active", !isReg);
+        document.getElementById("authTabRegister").classList.toggle("active", isReg);
+        document.getElementById("loginFormBox").style.display = isReg ? "none" : "block";
+        document.getElementById("registerFormBox").style.display = isReg ? "block" : "none";
+        document.getElementById("loginMsg").innerText = "";
+        document.getElementById("registerMsg").innerText = "";
+    }
+
+    function createAccountAndLogin() {
+        const name = document.getElementById("regFullName").value.trim();
+        const userIdInput = document.getElementById("regUserId").value.trim().toLowerCase();
+        const password = document.getElementById("regPassword").value;
+        const house = document.getElementById("regHouse").value;
+        const msgEl = document.getElementById("registerMsg");
+
+        if (!name || !userIdInput || !password) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Name, User ID/Email, and Password anni ivvali.";
+            return;
+        }
+        if (password.length < 4) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Password kaneesam 4 characters undali.";
+            return;
+        }
+        const exists = db.users.some(
+            u => u.userId.toLowerCase() === userIdInput || (u.email && u.email.toLowerCase() === userIdInput)
+        );
+        if (exists) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Ee User ID / Email already undi. Vera ID try cheyandi.";
+            return;
+        }
+
+        const emailVal = userIdInput.includes("@") ? userIdInput : `${userIdInput}@aquatrack.local`;
+        db.users.push({ name, userId: userIdInput, email: emailVal, password, house });
+        if (!db.residents.some(r => r.email.toLowerCase() === emailVal.toLowerCase())) {
+            db.residents.push({ name, email: emailVal, house });
+        }
+
+        db.role = "resident";
+        db.currentUserId = userIdInput;
+        db.currentUserName = name;
+        db.residentEmail = emailVal;
+        db.residentHouse = house;
+
+        document.getElementById("regFullName").value = "";
+        document.getElementById("regUserId").value = "";
+        document.getElementById("regPassword").value = "";
+        closeModal("accountModal");
+        saveDB();
+    }
+
+    function loginWithCredentials() {
+        const idVal = document.getElementById("loginUserIdInput").value.trim().toLowerCase();
+        const passVal = document.getElementById("loginPasswordInput").value;
+        const msgEl = document.getElementById("loginMsg");
+
+        if (!idVal || !passVal) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "User ID / Email mariyu Password enter cheyandi.";
+            return;
+        }
+
+        const matched = db.users.find(
+            u => (u.userId.toLowerCase() === idVal || (u.email && u.email.toLowerCase() === idVal)) && u.password === passVal
+        );
+
+        if (!matched) {
+            msgEl.className = "auth-msg err";
+            msgEl.innerText = "Invalid ID or Password. Account lekapothe 'Create Account' click cheyandi.";
+            return;
+        }
+
+        db.role = "resident";
+        db.currentUserId = matched.userId;
+        db.currentUserName = matched.name;
+        db.residentEmail = matched.email;
+        db.residentHouse = matched.house || "#101";
+
+        document.getElementById("loginUserIdInput").value = "";
+        document.getElementById("loginPasswordInput").value = "";
+        closeModal("accountModal");
+        saveDB();
     }
 
     function calculateTieredBill(usageKl) {
@@ -928,6 +1280,7 @@
     }
 
     function openTab(name, navEl) {
+        if (db.role === "guest") return;
         if (name === "superadmin" && db.role !== "super_admin") {
             openModal("superAdminModal");
             return;
@@ -966,21 +1319,6 @@
     function openModal(id) { document.getElementById(id).style.display = "flex"; }
     function closeModal(id) { document.getElementById(id).style.display = "none"; }
 
-    function loginResident() {
-        const email = document.getElementById("loginResidentEmail").value.trim();
-        const house = document.getElementById("loginResidentHouse").value;
-        if (!email || !email.includes("@")) {
-            alert("Enter a valid resident email.");
-            return;
-        }
-        db.role = "resident";
-        db.residentEmail = email;
-        db.residentHouse = house;
-        closeModal("residentLoginModal");
-        saveDB();
-        openTab("payments", document.getElementById("nav-payments"));
-    }
-
     function loginSuperAdmin() {
         const pass = document.getElementById("superAdminPass").value.trim();
         if (pass !== "admin123") {
@@ -988,6 +1326,8 @@
             return;
         }
         db.role = "super_admin";
+        db.currentUserId = "superadmin";
+        db.currentUserName = "Super Admin";
         document.getElementById("superAdminPass").value = "";
         closeModal("superAdminModal");
         saveDB();
@@ -996,9 +1336,10 @@
 
     function logoutRole() {
         db.role = "guest";
+        db.currentUserId = "";
+        db.currentUserName = "";
         db.residentEmail = "";
         saveDB();
-        openTab("overview", document.getElementById("nav-overview"));
     }
 
     const gauge = new ApexCharts(document.querySelector("#healthGauge"), {
@@ -1013,7 +1354,7 @@
     const uGrad = uCtx.createLinearGradient(0, 0, 0, 210);
     uGrad.addColorStop(0, "rgba(0, 243, 255, 0.35)");
     uGrad.addColorStop(1, "rgba(0, 243, 255, 0)");
-    const usageLineChart = new Chart(uCtx, {
+    new Chart(uCtx, {
         type: "line",
         data: {
             labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
@@ -1048,6 +1389,9 @@
     });
 
     function renderAll() {
+        const isAuthed = db.role === "resident" || db.role === "super_admin";
+        document.body.classList.toggle("authenticated", isAuthed);
+
         const isSuper = db.role === "super_admin";
         document.body.classList.toggle("super-admin-mode", isSuper);
 
@@ -1064,21 +1408,20 @@
             sub.innerText = "Full Super Admin Control • Resolve Discrepancies, Generate Bills & Manage Residents/Properties";
         } else if (db.role === "resident") {
             chip.className = "role-chip";
-            chip.innerText = `RESIDENT (${db.residentEmail})`;
+            chip.innerText = `USER: ${db.currentUserId || db.residentEmail}`;
             topBtn.className = "btn-primary";
             topBtn.innerText = "Super Admin Login";
             topBtn.onclick = () => openModal("superAdminModal");
-            sub.innerText = "Resident Payment Mode • Pay your bill via UPI or Card";
+            sub.innerText = `Logged in as ${db.currentUserName || db.currentUserId} • Overview & Billing Unlocked`;
         } else {
             chip.className = "role-chip";
-            chip.innerText = "VIEW ONLY (GUEST)";
+            chip.innerText = "LOCKED (LOGIN REQUIRED)";
             topBtn.className = "btn-primary";
             topBtn.innerText = "Super Admin Login";
             topBtn.onclick = () => openModal("superAdminModal");
-            sub.innerText = "View-only by default • Email login for Payments • Super Admin login opens full Control Console";
+            sub.innerText = "Please login with your ID & Password to open Overview";
         }
 
-        // Health
         const totalBills = db.bills.length || 1;
         const paidBills = db.bills.filter(b => b.status === "PAID").length;
         const pct = Math.round((paidBills / totalBills) * 100);
@@ -1086,7 +1429,6 @@
         document.getElementById("healthPct").innerText = pct + "%";
         document.getElementById("healthSub").innerText = `${paidBills}/${totalBills} Bills Paid`;
 
-        // Leak / Overuse status pill
         const leakAlerts = db.alerts.filter(a => a.kind === "leak" || a.kind === "overuse");
         const leakPill = document.getElementById("leakStatusPill");
         if (leakAlerts.length > 0) {
@@ -1097,13 +1439,11 @@
             leakPill.innerHTML = `<i class="fa-solid fa-circle-check"></i> NO LEAKS DETECTED`;
         }
 
-        // Overview Alert Summary
         document.getElementById("overviewAlertSummary").innerHTML =
             `Active Discrepancy Alerts: <b style="color:#fff;">${db.alerts.filter(a => a.kind !== "leak" && a.kind !== "overuse").length}</b> • ` +
             `Leak/Overuse Alerts: <b style="color:#fcd34d;">${leakAlerts.length}</b><br>` +
             `Flagged items are routed to the <b>Super Admin Console</b> for verification & resolution.`;
 
-        // Super Admin KPIs & Alerts
         const totalAmt = db.bills.reduce((s, b) => s + Number(b.amount || 0), 0);
         document.getElementById("saPendingAlerts").innerText = db.alerts.length;
         document.getElementById("saTotalBilled").innerText = "₹" + totalAmt.toLocaleString("en-IN");
@@ -1123,7 +1463,6 @@
             });
         }
 
-        // Leak & Overuse Alerts Tab
         const leakListEl = document.getElementById("leakAlertsList");
         leakListEl.innerHTML = "";
         if (leakAlerts.length === 0) {
@@ -1142,7 +1481,6 @@
             });
         }
 
-        // Bill house dropdown
         const bHouse = document.getElementById("billHouse");
         const curBHouse = bHouse.value || "#101";
         bHouse.innerHTML = "";
@@ -1154,7 +1492,6 @@
         });
         bHouse.value = curBHouse;
 
-        // Meter reading house select
         const mrSel = document.getElementById("mrHouseSelect");
         const curMrHouse = mrSel.value || (db.households[0] ? db.households[0].house : "#101");
         mrSel.innerHTML = "";
@@ -1167,13 +1504,11 @@
         mrSel.value = curMrHouse;
         syncPrevReadingInput();
 
-        // Tariff inputs sync
         document.getElementById("tariffTierLimit").value = db.tariff.tierLimitKl;
         document.getElementById("tariffBaseRate").value = db.tariff.baseRate;
         document.getElementById("tariffHighRate").value = db.tariff.highRate;
         document.getElementById("sharedDistMode").value = db.tariff.sharedMode;
 
-        // Households table + Bar chart
         const hhBody = document.getElementById("householdsTableBody");
         hhBody.innerHTML = "";
         const barLabels = [];
@@ -1199,12 +1534,10 @@
         householdBarChart.data.datasets[0].data = barValues;
         householdBarChart.update();
 
-        // Bulk purchases table
         document.getElementById("tankerTableBody").innerHTML = db.bulkPurchases.map(bp =>
             `<tr><td>${bp.date}</td><td>${bp.source}</td><td>${bp.kl} kL</td><td>₹${Number(bp.cost).toLocaleString("en-IN")}</td></tr>`
         ).join("");
 
-        // Invoice dropdown & preview
         const invSel = document.getElementById("invoiceHouseSelect");
         const curInv = invSel.value || (db.households[0] ? db.households[0].house : "#101");
         invSel.innerHTML = "";
@@ -1217,7 +1550,6 @@
         invSel.value = curInv;
         renderInvoicePreview();
 
-        // Overview Payments
         const ovBody = document.getElementById("overviewPaymentsBody");
         ovBody.innerHTML = "";
         db.bills.forEach(b => {
@@ -1232,7 +1564,6 @@
                 </tr>`;
         });
 
-        // Bills, Properties, Residents, History
         document.getElementById("billsTableBody").innerHTML = db.bills.map(b =>
             `<tr><td>${b.id}</td><td>${b.house}</td><td>${b.category}</td><td>${b.units}</td><td>₹${Number(b.amount).toLocaleString("en-IN")}</td><td><span class="badge ${b.status === "PAID" ? "paid" : "unpaid"}">${b.status}</span></td></tr>`
         ).join("");
@@ -1251,7 +1582,6 @@
         document.getElementById("historyTableBody").innerHTML = histRows;
         document.getElementById("saHistoryBody").innerHTML = histRows;
 
-        // Gateway
         const sel = document.getElementById("gatewayHouseSelect");
         const prevVal = db.role === "resident" ? db.residentHouse : (sel.value || "#101");
         sel.innerHTML = "";
@@ -1264,8 +1594,8 @@
         sel.value = prevVal;
         sel.disabled = db.role === "resident";
 
-        document.getElementById("gwLoggedEmail").innerText = db.residentEmail || "View Only (Not Logged In)";
-        document.getElementById("payAuthBanner").style.display = db.role === "resident" ? "none" : "block";
+        document.getElementById("gwLoggedEmail").innerText = db.currentUserId || db.residentEmail || "Not Logged In";
+        document.getElementById("payAuthBanner").style.display = isAuthed ? "none" : "block";
         refreshGatewayCard();
     }
 
@@ -1304,7 +1634,6 @@
         hh.thresholdKl = threshold;
         hh.historyKl = [...(hh.historyKl || []), consumption].slice(-8);
 
-        // Check overuse or anomaly/leak (> threshold or > 1.5x average)
         if (consumption > avgHist * 1.5 && consumption > 10) {
             db.alerts.unshift({
                 id: "ALT-LEAK-" + Date.now(),
@@ -1453,8 +1782,8 @@
     }
 
     function executeResidentPayment() {
-        if (db.role !== "resident") {
-            openModal("residentLoginModal");
+        if (db.role !== "resident" && db.role !== "super_admin") {
+            openAccountModal("login");
             return;
         }
         const detail = document.getElementById("payUpiOrCardInput").value.trim();
@@ -1471,7 +1800,7 @@
             time: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
             house: bill.house,
             type: "Resident Payment",
-            details: `Paid by ${db.residentEmail} via ${payMethod} (${detail})`,
+            details: `Paid by ${db.currentUserId || db.residentEmail} via ${payMethod} (${detail})`,
             amount: "₹" + Number(bill.amount).toLocaleString("en-IN")
         });
         document.getElementById("payUpiOrCardInput").value = "";
